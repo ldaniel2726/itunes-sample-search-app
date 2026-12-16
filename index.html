@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iTunes · Zenekereső</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="functions.js"></script>
+</head>
+<body>
+  <header>
+    <strong><span aria-hidden="true">♫</span> iTunes Search</strong>
+    <button id="theme" type="button" aria-pressed="false">Sötét mód</button>
+  </header>
+  <main>
+    <h1>Kit hallgatnál?</h1>
+    <form role="search">
+      <input id="artist" type="search" aria-label="Előadó neve" placeholder="Előadó vagy zenekar neve" required maxlength="100">
+      <button type="submit">Keresés</button>
+    </form>
+    <div id="examples">Például <button>Daft Punk</button><button>ABBA</button><button>Queen</button></div>
+    <p id="status" role="status"></p>
+    <ol id="results"></ol>
+  </main>
+  <template id="song">
+    <li>
+      <img width="58" height="58" loading="lazy" alt="">
+      <div><strong></strong><small></small></div>
+      <time></time>
+      <a target="_blank" rel="noopener noreferrer">Apple Music ↗</a>
+      <button type="button">Belehallgatás</button>
+    </li>
+  </template>
+  <dialog aria-labelledby="track">
+    <form method="dialog"><strong id="track"></strong><button aria-label="Bezárás">×</button></form>
+    <audio controls controlslist="nodownload"></audio>
+    <p id="playback" role="status"></p>
+  </dialog>
+</body>
+</html>

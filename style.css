@@ -1,148 +1,36 @@
+* { box-sizing: border-box }
 body {
-    font-family: Arial, sans-serif;
-    margin: 24px;
-    padding: 0;
-    background-color: #f4f4f4;
-    color: #252525;
+  --bg: #faf9f6; --ink: #1d1b25; --muted: #625f6e; --line: #dedbe2; --accent: #6435cc;
+  background: var(--bg); color: var(--ink); margin: 0 auto; padding: 0 5vw 6rem;
+  max-width: 1100px; font: 16px/1.5 system-ui, sans-serif;
 }
-
-header {
-    background-color: #252525;
-    color: #fff;
-    padding: 1rem;
-    text-align: center;
-}
-
-nav {
-    background-color: #444;
-    color: #fff;
-    padding: 0.5rem;
-    text-align: center;
-}
-
-nav a {
-    color: #fff;
-    margin: 0 1rem;
-    text-decoration: none;
-}
-
-nav a:hover {
-    text-decoration: underline;
-}
-
-main {
-    padding: 2rem;
-}
-
-footer {
-    background-color: #252525;
-    color: #fff;
-    padding: 1rem;
-    text-align: center;
-    position: fixed;
-    width: 100%;
-    bottom: 0;
-}
-
-.text-center {
-    text-align: center;
-}
-
-.mt-2 {
-    margin-top: 2rem;
-}
-
-.mb-2 {
-    margin-bottom: 2rem;
-}
-
-input[type="text"], input[type="email"], input[type="password"] {
-    width: 100%;
-    padding: 0.75rem;
-    margin: 0.5rem 0;
-    box-sizing: border-box;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    font-size: 1rem;
-}
-
-input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus {
-    border-color: #007BFF;
-    outline: none;
-    box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 1rem 0;
-    font-size: 1rem;
-    text-align: left;
-}
-
-table th, table td {
-    padding: 0.75rem;
-    border: 1px solid #ddd;
-}
-
-table th {
-    background-color: #f4f4f4;
-    font-weight: bold;
-}
-
-table tr:nth-child(even) {
-    background-color: #f9f9f9;
-}
-
-table tr:hover {
-    background-color: #f1f1f1;
-}
-
-h1 {
-    font-size: 2rem;
-    margin-bottom: 1rem;
-}
-
-h2 {
-    font-size: 1.5rem;
-    margin-bottom: 0;
-}
-
-p {
-    margin: 0;
-}
-
-button {
-    background-color: #007BFF;
-    color: #fff;
-    padding: 0.75rem 1.5rem;
-    border: none;
-    border-radius: 4px;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-}
-
-button:hover {
-    background-color: #0056b3;
-}
-
-button:focus {
-    outline: none;
-    box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
-}
-
-button:disabled {
-    background-color: #ccc;
-    cursor: not-allowed;
-}
-
-.flex {
-    display: flex;
-    flex-direction: space-between;
-}
-
-#dark-mode-container {
-    display: flex;
-    justify-content: end;
+body.dark { color-scheme: dark; --bg: #19171f; --ink: #faf9f6; --muted: #c1bbc9; --line: #413c4e; --accent: #b8a3ff }
+header, form, #examples { display: flex; gap: .6rem; align-items: center }
+header { justify-content: space-between; padding: 1.4rem 0; border-bottom: 1px solid var(--line) }
+header span { color: var(--accent); font-size: 1.6rem; margin-right: .4rem }
+h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); letter-spacing: -.06em; margin: 7vh 0 1.5rem; line-height: 1.1 }
+button, input { background: transparent; padding: .65rem 1rem; border: 1px solid var(--line); border-radius: .7rem; font: inherit; color: inherit }
+input { flex: 1; min-width: 0; padding: 1rem }
+button { cursor: pointer; font-size: .9rem; font-weight: 600 }
+button:hover, button[aria-pressed=true] { border-color: var(--accent); color: var(--accent) }
+button:disabled { opacity: .6; cursor: default }
+button[type=submit] { background: var(--accent); color: var(--bg); padding: 1rem; font-size: 1rem }
+#examples { flex-wrap: wrap; margin-top: .9rem }
+#examples button { padding: .3rem .65rem; border-radius: 2rem }
+#examples, #status, small, time { color: var(--muted); font-size: .9rem }
+#status { margin-top: 2.5rem }
+ol { padding: 0 }
+li { display: grid; grid-template-columns: auto 1fr auto auto auto; align-items: center; gap: 1.2rem; padding: 1rem 0; border-top: 1px solid var(--line) }
+img { border-radius: .5rem; background: var(--line) }
+a { color: var(--accent); font-size: .85rem }
+li strong, small { display: block; overflow-wrap: anywhere }
+dialog { background: var(--bg); color: var(--ink); border: none; border-radius: 1.2rem; padding: 1.5rem; width: min(94vw, 420px) }
+dialog::backdrop { background: #100d1c99 }
+dialog form { justify-content: space-between; margin-bottom: 1rem }
+audio { width: 100% }
+@media (max-width: 680px) {
+  li { grid-template-columns: auto minmax(0, 1fr) auto; gap: .75rem }
+  li a { grid-column: 1 / 3 }
+  li button { padding: .6rem }
+  #examples { gap: .3rem }
 }
