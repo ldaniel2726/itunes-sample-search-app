@@ -1,178 +1,88 @@
-function $(str) {
-    return document.getElementById(str);
+const artist = document.querySelector('#artist');
+const results = document.querySelector('#results');
+const message = document.querySelector('#status');
+const modal = document.querySelector('dialog');
+const audio = document.querySelector('audio');
+const playback = document.querySelector('#playback');
+let currentRequest;
+
+function preview(track) {
+  document.querySelector('#track').textContent = track.trackName;
+  playback.textContent = '';
+  audio.src = track.previewUrl;
+  modal.showModal();
+  audio.play().catch(() => {
+    if (modal.open) playback.textContent = 'A lejátszás nem indult el. Próbáld újra a lejátszóban.';
+  });
 }
 
-function showLoading() {
-    const loading = document.createElement("div");
-    loading.id = "loading";
-    loading.textContent = "Loading...";
-    $("results").innerHTML = "";
-    $("results").appendChild(loading);
-}
-
-function hideLoading() {
-    const loading = $("loading");
-    if (loading) {
-        loading.remove();
-    }
-}
-
-function search() {
-    const text = $("search-bar").value;
-    
-    let newText = text.trim();
-    newText = newText.replaceAll(' ', "+");
-
-    showLoading();
-
-    fetch(`https://itunes.apple.com/search?term=${newText}&media=music&attribute=artistTerm&limit=100`)
-    .then(result => {
-        return result.json();
-    })
-    .then(data => {
-        hideLoading();
-        console.log(data);
-        handleResult(data);
-    })
-    .catch(error => {
-        hideLoading();
-        console.error("Error fetching data:", error);
-    });
-}
-
-function handleResult(data) {
-    const table = document.createElement("table");
-    const header = document.createElement("tr");
-    
-    const artist = document.createElement("th");
-    artist.textContent = "Előadó";
-    header.appendChild(artist);
-
-    const title = document.createElement("th"); 
-    title.textContent = "Cím";
-    header.appendChild(title);
-
-    const length = document.createElement("th");
-    length.textContent = "Hossz";
-    header.appendChild(length);
-
-    const releaseYear = document.createElement("th");
-    releaseYear.textContent = "Kiadás Éve";
-    header.appendChild(releaseYear);
-
-    const audioPlayerOpenerButton = document.createElement("th");
-    audioPlayerOpenerButton.textContent = "Lejátszás";
-    header.appendChild(audioPlayerOpenerButton);
-    
-    table.appendChild(header);
-
-    for (const result of data.results) {
-        const row = document.createElement("tr");
-        
-        const artist = document.createElement("td");
-        artist.textContent = result.artistName;
-        row.appendChild(artist);
-
-        const title = document.createElement("td");
-        title.textContent = result.trackName;
-        row.appendChild(title);
-
-        const length = document.createElement("td");
-        const minutes = Math.floor(result.trackTimeMillis / 60000);
-        let seconds = Math.floor((result.trackTimeMillis % 60000) / 1000);
-        seconds = seconds < 10 ? `0${seconds}` : seconds;
-        length.textContent = `${minutes}:${seconds}`;
-        row.appendChild(length);
-
-        const releaseYear = document.createElement("td");
-        const releaseDate = new Date(result.releaseDate);
-        releaseYear.textContent = releaseDate.getFullYear();
-        row.appendChild(releaseYear);
-
-        const audioPlayerOpenerButton = document.createElement("td");
-        const button = document.createElement("button");
-        button.textContent = "Lejátszás";
-        button.addEventListener("click", () => openModal(result.previewUrl));
-        audioPlayerOpenerButton.appendChild(button);
-        row.appendChild(audioPlayerOpenerButton);
-
-        table.appendChild(row);
-    }
-
-    $("results").innerHTML = "";
-    $("results").appendChild(table);
-
-    $("results_sum").innerHTML = `Találatok száma: ${data.results.length}`;
-}
-
-function openModal(audioUrl) {
-    const modal = document.createElement("div");
-    modal.id = "modal";
-    modal.style.position = "fixed";
-    modal.style.top = "50%";
-    modal.style.left = "50%";
-    modal.style.transform = "translate(-50%, -50%) scale(0)";
-    modal.style.backgroundColor = "white";
-    modal.style.padding = "20px";
-    modal.style.boxShadow = "0 0 10px rgba(0, 0, 0, 0.5)";
-    modal.style.zIndex = "1000";
-    modal.style.transition = "transform 0.3s ease";
-
-    const audio = document.createElement("audio");
-    audio.controls = true;
-    audio.src = audioUrl;
-    modal.appendChild(audio);
-
-    const closeButton = document.createElement("button");
-    closeButton.textContent = "Bezárás";
-    closeButton.addEventListener("click", () => {
-        modal.style.transform = "translate(-50%, -50%) scale(0)";
-        setTimeout(() => {
-            document.body.removeChild(modal);
-        }, 300);
-    });
-    modal.appendChild(closeButton);
-
-    document.body.appendChild(modal);
-
-    setTimeout(() => {
-        modal.style.transform = "translate(-50%, -50%) scale(1)";
-    }, 0);
-}
-
-function toggleDarkMode() {
-    document.body.classList.toggle("dark-mode");
-}
-
-const darkModeSwitch = document.createElement("button");
-darkModeSwitch.textContent = "Dark mode";
-darkModeSwitch.addEventListener("click", toggleDarkMode);
-$("dark-mode-container").appendChild(darkModeSwitch);
-
-$("search").addEventListener("click", search);
-$("search-bar").addEventListener("keypress", event => {
-    if (event.key === "Enter") {
-        search();
-    }
+modal.addEventListener('close', () => {
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
 });
 
-const style = document.createElement("style");
-style.textContent = `
-    .dark-mode {
-        background-color: #121212;
-        color: #ffffff;
-    }
-    .dark-mode table {
-        background-color: #1e1e1e;
-    }
-    .dark-mode th, .dark-mode td {
-        border: 1px solid #ffffff;
-        background-color: #1e1e1e;
-    }
-    .dark-mode button {
-        background-color: #333333;
-        color: #ffffff;
-    }
-    
-`;
-document.head.appendChild(style);
+function renderTrack(track) {
+  const item = document.querySelector('#song').content.cloneNode(true);
+  if (track.artworkUrl100?.startsWith('https://')) item.querySelector('img').src = track.artworkUrl100;
+  item.querySelector('strong').textContent = track.trackName;
+  item.querySelector('small').textContent = [track.artistName, track.releaseDate?.slice(0, 4)].filter(Boolean).join(' · ');
+  const seconds = Math.floor(track.trackTimeMillis / 1000);
+  item.querySelector('time').textContent = Number.isFinite(seconds)
+    ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '—';
+  const link = item.querySelector('a');
+  if (track.trackViewUrl?.startsWith('https://')) link.href = track.trackViewUrl;
+  else link.remove();
+  const button = item.querySelector('button');
+  if (track.previewUrl?.startsWith('https://')) {
+    button.addEventListener('click', () => preview(track));
+  } else {
+    button.disabled = true;
+    button.textContent = 'Nincs előzetes';
+  }
+  return item;
+}
+
+async function search(event) {
+  event.preventDefault();
+  currentRequest?.abort();
+  results.replaceChildren();
+  const term = artist.value.trim();
+  if (!term) {
+    artist.focus();
+    message.textContent = 'Írd be az előadó nevét.';
+    return;
+  }
+  const request = new AbortController();
+  currentRequest = request;
+  const timer = setTimeout(() => request.abort(), 15000);
+  message.textContent = 'Keresés…';
+  const query = new URLSearchParams({ term, media: 'music', entity: 'song', attribute: 'artistTerm', limit: 100 });
+  try {
+    const response = await fetch('https://itunes.apple.com/search?' + query, { signal: request.signal });
+    if (!response.ok) throw new Error('Search failed');
+    const data = await response.json();
+    if (currentRequest !== request) return;
+    results.replaceChildren(...data.results.map(renderTrack));
+    message.textContent = data.results.length
+      ? 'Találatok száma: ' + data.results.length
+      : 'Nincs találat. Próbálj másik előadót.';
+  } catch {
+    if (currentRequest === request) message.textContent = 'A keresés sikertelen. Próbáld újra később.';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+artist.form.addEventListener('submit', search);
+document.querySelectorAll('#examples button').forEach(button => {
+  button.addEventListener('click', () => {
+    artist.value = button.textContent;
+    artist.form.requestSubmit();
+  });
+});
+const theme = document.querySelector('#theme');
+theme.addEventListener('click', () => {
+  const dark = document.body.classList.toggle('dark');
+  theme.setAttribute('aria-pressed', String(dark));
+});
