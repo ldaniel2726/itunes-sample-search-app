@@ -15,3 +15,7 @@ From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1` and
 The browser sends the artist name to the iTunes Search API. New searches cancel the previous request. Search results, artwork and audio come from Apple, so availability varies by song and region. Audio is streamed on demand.
 
 GitHub Pages serves the root of the main branch. The original [itunes.html](itunes.html) address redirects to the current app.
+
+## Browser tests
+
+With Node.js 22 and Python 3 installed, run `npm ci`, `npx playwright install chromium` and `npm test`. The tests use simulated responses so they work independently of the Apple catalog. They cover mobile layout, URL encoding, unavailable previews, cancellation and recovery from service failures.
