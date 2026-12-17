@@ -171,9 +171,37 @@ document.querySelectorAll('#examples button').forEach(button => {
   });
 });
 const theme = document.querySelector('#theme');
-theme.addEventListener('click', () => {
-  const dark = document.body.classList.toggle('dark');
+function readLocal(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem('itunes-search:' + key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeLocal(key, value) {
+  try {
+    localStorage.setItem('itunes-search:' + key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let preference = readLocal('dark', null);
+
+function applyTheme() {
+  const dark = typeof preference === 'boolean' ? preference : systemTheme.matches;
+  document.body.classList.toggle('dark', dark);
   theme.setAttribute('aria-pressed', String(dark));
+}
+applyTheme();
+systemTheme.addEventListener('change', applyTheme);
+theme.addEventListener('click', () => {
+  preference = !document.body.classList.contains('dark');
+  writeLocal('dark', preference);
+  applyTheme();
 });
 
 function restoreSearch() {

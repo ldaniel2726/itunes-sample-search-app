@@ -142,3 +142,21 @@ test('legacy deep links, back and reload restore validated search options', asyn
   await expect(page.locator('#scope')).toHaveValue('artistTerm');
   await expect(page.locator('#country')).toHaveValue('US');
 });
+
+test('device appearance is followed until overridden, including reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('#theme')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('#theme');
+  await page.reload();
+  await expect(page.locator('#theme')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('theme remains interactive when browser storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+    get() { throw new Error('Storage disabled'); }
+  }));
+  await page.goto('/');
+  await page.click('#theme');
+  await expect(page.locator('#theme')).toHaveAttribute('aria-pressed', 'true');
+});
