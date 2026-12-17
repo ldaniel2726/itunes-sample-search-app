@@ -166,6 +166,7 @@ const favoriteIds = new Set(Array.isArray(ids) ? ids.filter(Number.isSafeInteger
 
 function updateFavorites() {
   favorites.textContent = 'Kedvencek (' + favoriteIds.size + ')';
+  document.querySelector('#export').hidden = !favoriteIds.size;
   clearFavorites.hidden = !favoriteIds.size;
 }
 
@@ -173,6 +174,39 @@ function saveFavorites() {
   updateFavorites();
   saveNote.textContent = writeLocal('favorites', [...favoriteIds]) ? '' : 'A lista csak ezen az oldalon marad meg.';
 }
+document.querySelector('#export').onclick = () => {
+  const blob = new Blob([JSON.stringify([...favoriteIds])], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.download = 'itunes-favorites.json';
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+const picker = document.querySelector('#file');
+document.querySelector('#import').onclick = () => picker.click();
+picker.onchange = async () => {
+  const file = picker.files[0];
+  picker.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 16384) throw new Error();
+    const list = JSON.parse(await file.text());
+    if (!Array.isArray(list) || !list.length || !list.every(id => Number.isSafeInteger(id) && id > 0))
+      throw new Error();
+    const merged = new Set([...favoriteIds, ...list]);
+    if (merged.size > 100) {
+      saveNote.textContent = 'Legfeljebb 100 kedvencet menthetsz.';
+      return;
+    }
+    for (const id of merged) favoriteIds.add(id);
+    saveFavorites();
+    if (!saveNote.textContent) saveNote.textContent = 'Importálás kész.';
+    if (showingFavorites) search(null, true);
+    else if (catalog.length) display();
+  } catch {
+    saveNote.textContent = 'Érvénytelen kedvenclista.';
+  }
+};
 favorites.onclick = () => {
   const url = new URL(location.href);
   url.search = new URLSearchParams({ view: 'favorites', country: country.value });
