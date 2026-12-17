@@ -289,3 +289,14 @@ test('artist lookup preserves the search results', async ({ page }) => {
   await page.locator('#dismiss').click()
   await expect(page.locator('.detail-link')).toBeFocused()
 })
+test('album lookup orders discs and removes explicit tracks', async ({ page }) => {
+  const track = { ...song, collectionName: 'LP', collectionId: 50, trackNumber: 1 }
+  await page.route(api, r => r.fulfill({ json: { results: [track] } }))
+  await page.route('**/lookup?**', r => r.fulfill({ json: { results: [
+    { ...track, discNumber: 2 }, { ...track, discNumber: 1, trackName: 'First' },
+    { ...track, trackExplicitness: 'explicit' }
+  ] } }))
+  await page.goto('/?q=rock&clean=1')
+  await page.locator('.detail-link').click()
+  await expect(page.locator('#details p')).toHaveText([/First/, /Evening/])
+})
