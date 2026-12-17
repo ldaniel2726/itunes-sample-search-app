@@ -277,3 +277,15 @@ test('favorites survive reload without leaking IDs into a link and Back restores
   await expect(page.locator('#artist')).toHaveValue('Test');
   await expect(page.locator('#status')).toContainText('Találatok');
 });
+test('artist lookup preserves the search results', async ({ page }) => {
+  await page.route(api, r => r.fulfill({ json: { results: [{ ...song, artistId: 99 }] } }))
+  await page.route('**/lookup?**', r => r.fulfill({ json: { results: [
+    { wrapperType: 'artist', primaryGenreName: 'Rock' }, { collectionName: 'Lights' }
+  ] } }))
+  await page.goto('/?q=rock')
+  await page.locator('.detail-link').click()
+  await expect(page.locator('#details')).toContainText('Rock')
+  await expect(page.locator('#details')).toContainText('Lights')
+  await page.locator('#dismiss').click()
+  await expect(page.locator('.detail-link')).toBeFocused()
+})

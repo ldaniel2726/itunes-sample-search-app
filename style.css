@@ -151,3 +151,7 @@ dialog { overflow-wrap:anywhere }
   #examples { font-size:.8rem; gap:.3rem }
   #examples button { font-size:.8rem; padding:.35rem .5rem }
 }
+#details { margin-block:1rem; padding:1rem; border:1px solid var(--line); border-radius:1rem; overflow-wrap:anywhere }
+#dismiss { float:right }
+#detail-content p { border-top:1px solid var(--line); padding:.6rem 0; margin:.4rem 0 }
+li div button.detail-link:enabled, #details button.detail-link { background:transparent; color:var(--accent); margin:.4rem .3rem 0 0; padding:.35rem .5rem; font-size:.8rem }

@@ -146,6 +146,8 @@ function renderTrack(track) {
       }
     };
   } else favorite.remove();
+  if (Number.isSafeInteger(track.artistId) && track.artistName)
+    item.querySelector('div').append(detailButton('Előadó', track.artistName, track.artistId));
   return item;
 }
 
@@ -264,7 +266,65 @@ function display() {
     : 'Nincs találat. Próbálj másik kifejezést.';
 }
 
+const panel = document.querySelector('#details');
+const content = document.querySelector('#detail-content');
+let lookup;
+let originButton;
+
+function hideDetails() {
+  lookup?.abort();
+  panel.hidden = true;
+  content.replaceChildren();
+}
+document.querySelector('#dismiss').onclick = () => {
+  hideDetails();
+  if (originButton?.isConnected) originButton.focus();
+  else artist.focus();
+};
+
+function detailButton(label, title, id) {
+  const button = document.createElement('button');
+  button.className = 'detail-link';
+  button.textContent = label;
+  button.setAttribute('aria-label', label + ' – ' + title);
+  button.onclick = () => openDetails(button, title, id);
+  return button;
+}
+
+async function openDetails(button, title, id) {
+  hideDetails();
+  originButton = button;
+  panel.hidden = false;
+  document.querySelector('#detail-title').textContent = title;
+  content.textContent = 'Betöltés…';
+  panel.focus();
+  panel.scrollIntoView({ block: 'nearest' });
+  const request = lookup = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 15000);
+  const exclude = clean.checked;
+  const query = new URLSearchParams({ id, country: country.value, entity: 'album', limit: 200 });
+  try {
+    const response = await fetch('https://itunes.apple.com/lookup?' + query, { signal: request.signal });
+    if (!response.ok) throw new Error();
+    const { results } = await response.json();
+    if (request !== lookup || panel.hidden) return;
+    const profile = results.find(row => row?.wrapperType === 'artist');
+    const albums = results.filter(row => row?.collectionName && (!exclude || row.collectionExplicitness !== 'explicit'));
+    content.textContent = [profile?.primaryGenreName, 'Albumok (' + albums.length + ')'].filter(Boolean).join(' · ');
+    for (const album of albums) {
+      const row = document.createElement('p');
+      row.textContent = [album.collectionName, String(album.releaseDate || '').slice(0, 4)].filter(Boolean).join(' · ');
+      content.append(row);
+    }
+  } catch {
+    if (request === lookup && !panel.hidden) content.textContent = 'A részletek nem érhetők el.';
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function resetResults() {
+  hideDetails();
   catalog = [];
   visibleTracks = [];
   previewList = [];
