@@ -99,6 +99,30 @@ function renderTrack(track) {
     button.disabled = true;
     button.textContent = 'Nincs előzetes';
   }
+  const favorite = item.querySelector('.favorite');
+  if (Number.isSafeInteger(track.trackId)) {
+    const update = () => {
+      const active = favoriteIds.has(track.trackId);
+      favorite.setAttribute('aria-pressed', String(active));
+      favorite.setAttribute('aria-label', 'Kedvenc – ' + track.trackName);
+      favorite.textContent = active ? '♥' : '♡';
+    };
+    update();
+    favorite.onclick = () => {
+      if (favoriteIds.has(track.trackId)) favoriteIds.delete(track.trackId);
+      else if (favoriteIds.size < 100) favoriteIds.add(track.trackId);
+      else {
+        saveNote.textContent = 'Legfeljebb 100 kedvencet menthetsz.';
+        return;
+      }
+      saveFavorites();
+      update();
+      if (showingFavorites) {
+        catalog = catalog.filter(song => favoriteIds.has(song.trackId));
+        display();
+      }
+    };
+  } else favorite.remove();
   return item;
 }
 
@@ -106,6 +130,31 @@ const tools = document.querySelector('#tools');
 const sort = document.querySelector('#sort');
 const collator = new Intl.Collator('hu', { numeric: true, sensitivity: 'base' });
 let catalog = [];
+let showingFavorites = false;
+const favorites = document.querySelector('#favorites');
+const clearFavorites = document.querySelector('#clear-favorites');
+const saveNote = document.querySelector('#save-note');
+const ids = readLocal('favorites', []);
+const favoriteIds = new Set(Array.isArray(ids) ? ids.filter(Number.isSafeInteger).slice(0, 100) : []);
+
+function updateFavorites() {
+  favorites.textContent = 'Kedvencek (' + favoriteIds.size + ')';
+  clearFavorites.hidden = !favoriteIds.size;
+}
+
+function saveFavorites() {
+  updateFavorites();
+  saveNote.textContent = writeLocal('favorites', [...favoriteIds]) ? '' : 'A lista csak ezen az oldalon marad meg.';
+}
+favorites.onclick = () => search(null, true);
+clearFavorites.onclick = () => {
+  if (!confirm('Törlöd az összes kedvencet erről az eszközről?')) return;
+  favoriteIds.clear();
+  saveFavorites();
+  if (showingFavorites) search(null, true);
+  else if (catalog.length) display();
+};
+updateFavorites();
 
 function compare(a, b) {
   if (sort.value === 'title') return collator.compare(a.trackName, b.trackName);
@@ -151,6 +200,11 @@ function display() {
     message.textContent = 'Nincs találat a megadott szűrőkkel.';
     return;
   }
+  if (showingFavorites) {
+    message.textContent = !favoriteIds.size ? 'Még nincs kedvenc dalod.' :
+      'Kedvencek ebben a régióban a beállított szűrőkkel: ' + tracks.length;
+    return;
+  }
   message.textContent = tracks.length
     ? 'Találatok száma: ' + tracks.length
     : 'Nincs találat. Próbálj másik kifejezést.';
@@ -170,7 +224,7 @@ playable.onchange = display;
 reset.onclick = () => { clearFilters(); display(); filter.focus(); };
 sort.onchange = display;
 
-async function search(event) {
+async function search(event, savedOnly = false) {
   event?.preventDefault();
   if (modal.open) modal.close();
   currentRequest?.abort();
@@ -178,8 +232,13 @@ async function search(event) {
   retry.hidden = true;
   busy(false);
   resetResults();
+  showingFavorites = savedOnly;
   const term = artist.value.trim();
-  if (!term) {
+  if (savedOnly && !favoriteIds.size) {
+    display();
+    return;
+  }
+  if (!savedOnly && !term) {
     artist.focus();
     message.textContent = 'Adj meg egy keresőkifejezést.';
     return;
@@ -200,12 +259,16 @@ async function search(event) {
   }
   const query = new URLSearchParams({ term, country: region, explicit: exclude ? 'No' : 'Yes', media: 'music', entity: 'song', attribute, limit: 100 });
   try {
-    const response = await fetch('https://itunes.apple.com/search?' + query, { signal: request.signal });
+    const path = savedOnly
+      ? 'lookup?' + new URLSearchParams({ id: [...favoriteIds].join(','), country: region })
+      : 'search?' + query;
+    const response = await fetch('https://itunes.apple.com/' + path, { signal: request.signal });
     if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
     if (currentRequest !== request) return;
-    const tracks = catalogTracks(data).filter(track => !exclude || track.trackExplicitness !== 'explicit');
-    if (tracks.length) rememberSearch({ term, attribute, region, exclude });
+    const tracks = catalogTracks(data).filter(track =>
+      (!savedOnly || favoriteIds.has(track.trackId)) && (!exclude || track.trackExplicitness !== 'explicit'));
+    if (!savedOnly && tracks.length) rememberSearch({ term, attribute, region, exclude });
     catalog = tracks;
     const genres = new Set(tracks.map(track => track.primaryGenreName).filter(Boolean));
     genre.replaceChildren(new Option('Minden műfaj', ''), ...[...genres].sort(collator.compare).map(name => new Option(name, name)));
@@ -222,7 +285,8 @@ async function search(event) {
       scope.value = attribute;
       updateHint();
       artist.value = term;
-      artist.form.requestSubmit();
+      if (savedOnly) search(null, true);
+      else artist.form.requestSubmit();
     };
   } finally {
     clearTimeout(timer);

@@ -207,3 +207,18 @@ test('combine accent-insensitive text, genre and preview filters and clear them'
   await page.click('#reset');
   await expect(page.locator('li')).toHaveCount(2);
 });
+
+test('favorites persist only IDs and refresh metadata on demand', async ({ page }) => {
+  const track = { ...song, trackId: 123, previewUrl: 'https://example.org/song' };
+  await page.route(api, r => r.fulfill({ json: { results: [track] } }));
+  await page.route('https://itunes.apple.com/lookup?**', r => r.fulfill({ json: { results: [{ ...track, trackName: 'Updated' }] } }));
+  await page.goto('/?q=test');
+  await page.click('.favorite');
+  expect(await page.evaluate(() => localStorage.getItem('itunes-search:favorites'))).toBe('[123]');
+  await page.goto('/');
+  await page.click('#favorites');
+  await expect(page.locator('li strong')).toHaveText('Updated');
+  await page.click('.favorite');
+  await expect(page.locator('li')).toHaveCount(0);
+  await expect(page.locator('#favorites')).toHaveText('Kedvencek (0)');
+});
