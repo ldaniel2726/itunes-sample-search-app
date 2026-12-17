@@ -148,6 +148,8 @@ function renderTrack(track) {
   } else favorite.remove();
   if (Number.isSafeInteger(track.artistId) && track.artistName)
     item.querySelector('div').append(detailButton('Előadó', track.artistName, track.artistId));
+  if (Number.isSafeInteger(track.collectionId) && track.collectionName)
+    item.querySelector('div').append(detailButton('Album', track.collectionName, track.collectionId, 'song'));
   return item;
 }
 
@@ -282,18 +284,18 @@ document.querySelector('#dismiss').onclick = () => {
   else artist.focus();
 };
 
-function detailButton(label, title, id) {
+function detailButton(label, title, id, entity = 'album') {
   const button = document.createElement('button');
   button.className = 'detail-link';
   button.textContent = label;
   button.setAttribute('aria-label', label + ' – ' + title);
-  button.onclick = () => openDetails(button, title, id);
+  button.onclick = () => openDetails(button, title, id, entity);
   return button;
 }
 
-async function openDetails(button, title, id) {
+async function openDetails(button, title, id, entity) {
   hideDetails();
-  originButton = button;
+  if (!panel.contains(button)) originButton = button;
   panel.hidden = false;
   document.querySelector('#detail-title').textContent = title;
   content.textContent = 'Betöltés…';
@@ -302,18 +304,40 @@ async function openDetails(button, title, id) {
   const request = lookup = new AbortController();
   const timeout = setTimeout(() => request.abort(), 15000);
   const exclude = clean.checked;
-  const query = new URLSearchParams({ id, country: country.value, entity: 'album', limit: 200 });
+  const query = new URLSearchParams({ id, country: country.value, entity, limit: 200 });
   try {
     const response = await fetch('https://itunes.apple.com/lookup?' + query, { signal: request.signal });
     if (!response.ok) throw new Error();
     const { results } = await response.json();
     if (request !== lookup || panel.hidden) return;
+    if (entity === 'song') {
+      const songs = catalogTracks({ results }).filter(track =>
+        track.collectionId === id && (!exclude || track.trackExplicitness !== 'explicit')
+      ).sort((a, b) => (a.discNumber || 1) - (b.discNumber || 1) || a.trackNumber - b.trackNumber);
+      content.textContent = 'Dalok (' + songs.length + ')';
+      for (const track of songs) {
+        const row = document.createElement('p');
+        row.textContent = [(track.discNumber || 1) + '.' + (track.trackNumber || '–'), track.trackName, track.artistName].filter(Boolean).join(' · ');
+        if (track.trackViewUrl) {
+          const link = document.createElement('a');
+          link.href = track.trackViewUrl;
+          link.textContent = ' Apple Music ↗';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          row.append(link);
+        }
+        content.append(row);
+      }
+      return;
+    }
     const profile = results.find(row => row?.wrapperType === 'artist');
     const albums = results.filter(row => row?.collectionName && (!exclude || row.collectionExplicitness !== 'explicit'));
     content.textContent = [profile?.primaryGenreName, 'Albumok (' + albums.length + ')'].filter(Boolean).join(' · ');
     for (const album of albums) {
       const row = document.createElement('p');
       row.textContent = [album.collectionName, String(album.releaseDate || '').slice(0, 4)].filter(Boolean).join(' · ');
+      if (Number.isSafeInteger(album.collectionId))
+        row.append(detailButton('Album', album.collectionName, album.collectionId, 'song'));
       content.append(row);
     }
   } catch {
