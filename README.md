@@ -1,21 +1,37 @@
 # iTunes Search
 
-[Search for an artist](https://ldaniel2726.github.io/itunes-sample-search-app/)
+[Open the demo](https://ldaniel2726.github.io/itunes-sample-search-app/) · [Try an ABBA search](https://ldaniel2726.github.io/itunes-sample-search-app/?q=ABBA&by=artistTerm&country=HU)
 
-A Hungarian-language music search app built with HTML, CSS and vanilla JavaScript. Search by artist or band name to see up to 100 songs with cover art, release year, duration and a link to Apple Music.
+A Hungarian music search interface built with HTML, CSS and vanilla JavaScript. No build step or API key is required.
 
-Try **ABBA**, choose **Belehallgatás** on a song with an audio preview, then press Escape to stop playback. **Sötét mód** toggles the dark theme.
+[![Music search with a record sleeve and artist, song or album controls](docs/home.png)](https://ldaniel2726.github.io/itunes-sample-search-app/)
 
-## Run locally
+## Explore
 
-From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost:8000](http://127.0.0.1:8000/). There are no build steps or API keys.
+- Search by artist, song title or album. The US storefront is the default. Choose Hungary, Austria, Germany or the UK under **Régió**.
+- Exclude explicit songs, then refine up to 100 matches by text, genre or preview availability. Sorting and filtering work on the entire response, even when only the first 25 rows are visible.
+- Choose **Belehallgatás** to stream a preview. Use the previous and next buttons to browse playable matches or Escape to stop. Follow the store link for the full song.
+- Select a heart to save a track. **Kedvencek** opens your library in the selected region. A song can be unavailable in another storefront.
+- Share the current URL to reproduce a catalog query. Sorting and local filters are temporary. The original [itunes.html](itunes.html) address preserves query parameters.
 
-## How it works
+## Data and privacy
 
-The browser sends the artist name to the iTunes Search API. New searches cancel the previous request. Search results, artwork and audio come from Apple, so availability varies by song and region. Audio is streamed on demand.
+Search terms, field, storefront and explicit preference appear in the URL and may remain in browser history. The separate in-app history is off by default. Enable it under **Korábbi keresések** to keep the five most recent successful searches. Disabling it clears that list.
 
-GitHub Pages serves the root of the main branch. The original [itunes.html](itunes.html) address redirects to the current app.
+The app stores theme choice, optional recent searches and up to 100 favorite IDs in browser storage. A favorites URL opens the receiving browser’s own list. Opening favorites sends those IDs to Apple for a fresh lookup. The app does not save audio files or artwork.
 
-## Browser tests
+Catalog data and previews are provided courtesy of iTunes. The [iTunes Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/Searching.html) provides search results. Availability varies by country and track.
 
-With Node.js 22 and Python 3 installed, run `npm ci`, `npx playwright install chromium` and `npm test`. The tests use simulated responses so they work independently of the Apple catalog. They cover mobile layout, URL encoding, unavailable previews, cancellation and recovery from service failures.
+## Development
+
+Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and visit [localhost:8000](http://127.0.0.1:8000/). GitHub Pages serves the main branch directly.
+
+For browser tests use Node.js 22 and Python 3.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Playwright tests phone and desktop layouts against simulated catalog responses, including cancellation, invalid data, storage failures, filters, library navigation and preview cleanup. Set `CHROME_CHANNEL=chrome` to run with an installed Chrome browser as in CI.
