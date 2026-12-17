@@ -43,6 +43,11 @@
       <button id="forget" hidden>Előzmények törlése</button>
       <p id="history-note" role="status"></p>
     </details>
+    <div class="library">
+      <button id="favorites">Kedvencek (0)</button>
+      <button id="clear-favorites" hidden>Lista ürítése</button>
+      <span role="status" id="save-note"></span>
+    </div>
     <p id="status" role="status"></p>
     <button id="cancel" hidden>Keresés leállítása</button>
     <button id="retry" hidden>Újrapróbálkozás</button>
@@ -68,6 +73,7 @@
       <time></time>
       <a target="_blank" rel="noopener noreferrer">Apple Music ↗</a>
       <button type="button">Belehallgatás</button>
+      <button class="favorite" type="button" aria-pressed="false"></button>
     </li>
   </template>
   <dialog aria-labelledby="track">
