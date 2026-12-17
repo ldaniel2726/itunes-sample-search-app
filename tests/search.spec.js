@@ -124,3 +124,21 @@ test('Hungarian clean search checks the request and filters explicit tracks', as
   expect(params.get('country')).toBe('HU');
   expect(params.get('explicit')).toBe('No');
 });
+
+test('legacy deep links, back and reload restore validated search options', async ({ page }) => {
+  await page.route(api, r => {
+    const q = new URL(r.request().url()).searchParams;
+    return r.fulfill({ json: { results: [{ ...song, trackName: q.get('term') }] } });
+  });
+  await page.goto('/itunes.html?q=R%26B&by=albumTerm&country=HU&clean=1');
+  await expect(page.locator('li strong')).toHaveText('R&B');
+  await page.locator('#examples button').first().click();
+  await expect(page.locator('li strong')).toHaveText('Daft Punk');
+  await page.goBack();
+  await expect(page.locator('li strong')).toHaveText('R&B');
+  await expect(page.locator('#scope')).toHaveValue('albumTerm');
+  await expect(page.locator('#clean')).toBeChecked();
+  await page.goto('/?q=test&by=unknown&country=wrong');
+  await expect(page.locator('#scope')).toHaveValue('artistTerm');
+  await expect(page.locator('#country')).toHaveValue('US');
+});
