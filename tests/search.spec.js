@@ -252,3 +252,12 @@ test('show more appends a batch and filtering still finds the last track', async
   await expect(page.locator('#more')).toBeHidden();
   expect(calls).toBe(1);
 });
+
+test('card actions fit a 320px screen with long metadata', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const row = { ...song, trackId: 99, collectionName: 'x'.repeat(100), trackViewUrl: 'https://music.apple.com/test' };
+  await page.route(api, r => r.fulfill({ json: { results: [row] } }));
+  await page.goto('/?q=test');
+  await expect(page.locator('.favorite')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

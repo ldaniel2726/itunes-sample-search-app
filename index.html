@@ -3,17 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="note.svg">
+  <meta name="description" content="Keress előadó, dalcím vagy album alapján az iTunes katalógusában. Hallgass bele a dalokba, és mentsd el kedvenceidet.">
   <title>iTunes · Zenekereső</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="functions.js"></script>
 </head>
 <body>
   <header>
-    <strong><span aria-hidden="true">♫</span> iTunes Search</strong>
-    <button id="theme" type="button" aria-pressed="false">Sötét mód</button>
+    <strong><img src="note.svg" alt="" width="34" height="34"> iTunes Search</strong>
+    <button id="favorites">Kedvencek (0)</button>
+    <button id="theme" type="button" aria-label="Sötét mód" title="Sötét mód" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+    </button>
   </header>
   <main>
-    <h1>Kit hallgatnál?</h1>
+    <section class="hero" aria-labelledby="heading">
+    <div class="art" aria-hidden="true">
+      <div class="disc"></div>
+      <svg viewBox="0 0 240 240" fill="none">
+        <rect width="240" height="240" fill="#5737c7"/>
+        <circle cx="185" cy="57" r="32" fill="#ffdb85"/>
+        <path d="M-25 210Q32 47 128 140T265 113V300H-25Z" fill="#fb709b"/>
+        <path d="M-10 124Q43 40 122 172T260 108V260H-10Z" fill="#ffad71"/>
+        <path d="M-10 184Q80 82 144 205T280 107V260H-10Z" fill="#e94584"/>
+        <g stroke="#fff" stroke-width="4" stroke-linecap="round">
+          <path d="M22 30v8m8-16v24m8-32v40m8-27v14m8-21v28m8-16v4"/>
+        </g>
+      </svg>
+    </div>
+    <h1 id="heading">Mit hallgatnál?</h1>
     <form role="search">
       <select id="scope" aria-label="Keresés típusa">
         <option value="artistTerm">Előadó</option>
@@ -23,6 +42,7 @@
       <input id="artist" type="search" aria-label="Előadó neve" placeholder="Előadó vagy zenekar neve" required maxlength="100">
       <button type="submit">Keresés</button>
     </form>
+    </section>
     <div class="options">
       <label>Régió
         <select id="country">
@@ -35,7 +55,7 @@
       </label>
       <label><input id="clean" type="checkbox"> Explicit dalok kizárása</label>
     </div>
-    <div id="examples">Például <button>Daft Punk</button><button>ABBA</button><button>Queen</button></div>
+    <div id="examples">Próbáld ki <button>Daft Punk</button><button>ABBA</button><button>Queen</button></div>
     <details id="history">
       <summary>Korábbi keresések</summary>
       <label><input id="remember" type="checkbox"> Az utolsó öt keresés megjegyzése ezen az eszközön</label>
@@ -44,7 +64,6 @@
       <p id="history-note" role="status"></p>
     </details>
     <div class="library">
-      <button id="favorites">Kedvencek (0)</button>
       <button id="clear-favorites" hidden>Lista ürítése</button>
       <span role="status" id="save-note"></span>
     </div>
