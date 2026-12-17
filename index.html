@@ -46,6 +46,15 @@
     <p id="status" role="status"></p>
     <button id="cancel" hidden>Keresés leállítása</button>
     <button id="retry" hidden>Újrapróbálkozás</button>
+    <div id="tools" hidden>
+      <select id="sort" aria-label="Találatok rendezése">
+        <option value="relevance">Relevancia</option>
+        <option value="title">Cím szerint</option>
+        <option value="newest">Legújabb elöl</option>
+        <option value="oldest">Legrégebbi elöl</option>
+        <option value="duration">Legrövidebb elöl</option>
+      </select>
+    </div>
     <ol id="results"></ol>
   </main>
   <template id="song">

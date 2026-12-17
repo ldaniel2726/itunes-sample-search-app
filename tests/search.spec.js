@@ -176,3 +176,19 @@ test('recent queries require opt-in and can be cleared', async ({ page }) => {
   await page.click('#forget');
   await expect(page.locator('#recent button')).toHaveCount(0);
 });
+
+test('sort locally and restore relevance without a new search', async ({ page }) => {
+  let calls = 0;
+  await page.route(api, r => {
+    calls++;
+    return r.fulfill({ json: { results: [
+      song, { trackName: 'Alpha' }, { ...song, trackName: 'Zeta', trackTimeMillis: 10000, releaseDate: '2021-01-02' }
+    ] } });
+  });
+  await page.goto('/?q=test');
+  for (const [mode, first] of [['title','Alpha'],['duration','Zeta'],['newest','Zeta'],['oldest','Evening'],['relevance','Evening']]) {
+    await page.selectOption('#sort', mode);
+    await expect(page.locator('li strong').first()).toHaveText(first);
+  }
+  expect(calls).toBe(1);
+});
