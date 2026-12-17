@@ -63,3 +63,14 @@ test('long catalog titles render as text without widening the page', async ({ pa
   await expect(page.locator('li em')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('partial records and duplicate IDs cannot break the other tracks', async ({ page }) => {
+  const track = { ...song, trackId: 7, previewUrl: 3, artworkUrl100: false, trackViewUrl: 'http://example.org', trackTimeMillis: null };
+  await page.route(api, r => r.fulfill({ json: { results: [null, {}, track, track] } }));
+  await page.goto('/');
+  await page.locator('#examples button').first().click();
+  await expect(page.locator('li')).toHaveCount(1);
+  await expect(page.locator('li img')).toHaveAttribute('src', 'note.svg');
+  await expect(page.locator('li time')).toHaveText('—');
+  await expect(page.locator('li a')).toHaveCount(0);
+});

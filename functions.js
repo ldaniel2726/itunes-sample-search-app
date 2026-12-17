@@ -22,12 +22,42 @@ modal.addEventListener('close', () => {
   audio.load();
 });
 
+function catalogTracks(data) {
+  if (!Array.isArray(data?.results)) throw new Error('Invalid response');
+  const seen = new Set();
+  const tracks = [];
+  for (const track of data.results) {
+    if (typeof track?.trackName !== 'string' || !track.trackName.trim()) continue;
+    if (track.trackId != null && seen.has(track.trackId)) continue;
+    seen.add(track.trackId);
+    const clean = { ...track };
+    for (const key of ['artistName', 'collectionName', 'primaryGenreName', 'releaseDate']) {
+      if (typeof clean[key] !== 'string') clean[key] = '';
+    }
+    for (const key of ['artworkUrl100', 'previewUrl', 'trackViewUrl']) {
+      try {
+        const url = new URL(clean[key]);
+        clean[key] = url.protocol === 'https:' ? url.href : '';
+      } catch {
+        clean[key] = '';
+      }
+    }
+    tracks.push(clean);
+  }
+  return tracks;
+}
+
+function cover(img, track) {
+  img.addEventListener('error', () => { img.src = 'note.svg'; }, { once: true });
+  img.src = track.artworkUrl100 || 'note.svg';
+}
+
 function renderTrack(track) {
   const item = document.querySelector('#song').content.cloneNode(true);
-  if (track.artworkUrl100?.startsWith('https://')) item.querySelector('img').src = track.artworkUrl100;
+  cover(item.querySelector('img'), track);
   item.querySelector('strong').textContent = track.trackName;
   item.querySelector('small').textContent = [track.artistName, track.releaseDate?.slice(0, 4)].filter(Boolean).join(' · ');
-  const seconds = Math.floor(track.trackTimeMillis / 1000);
+  const seconds = Number.isFinite(track.trackTimeMillis) && track.trackTimeMillis > 0 ? Math.floor(track.trackTimeMillis / 1000) : NaN;
   item.querySelector('time').textContent = Number.isFinite(seconds)
     ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '—';
   const link = item.querySelector('a');
@@ -63,9 +93,10 @@ async function search(event) {
     if (!response.ok) throw new Error('Search failed');
     const data = await response.json();
     if (currentRequest !== request) return;
-    results.replaceChildren(...data.results.map(renderTrack));
-    message.textContent = data.results.length
-      ? 'Találatok száma: ' + data.results.length
+    const tracks = catalogTracks(data);
+    results.replaceChildren(...tracks.map(renderTrack));
+    message.textContent = tracks.length
+      ? 'Találatok száma: ' + tracks.length
       : 'Nincs találat. Próbálj másik előadót.';
   } catch {
     if (currentRequest === request) message.textContent = 'A keresés sikertelen. Próbáld újra később.';
