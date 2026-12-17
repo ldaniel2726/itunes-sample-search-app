@@ -35,17 +35,37 @@ cancel.onclick = () => {
   artist.focus();
 };
 
+let previewList = [];
+let playing;
+const previous = document.querySelector('#previous');
+const next = document.querySelector('#next');
+const store = document.querySelector('#store');
+const artwork = document.querySelector('#cover');
+
 function preview(track) {
+  playing = track;
+  const index = previewList.indexOf(track);
+  previous.disabled = index <= 0;
+  next.disabled = index < 0 || index === previewList.length - 1;
+  previous.onclick = () => preview(previewList[index - 1]);
+  next.onclick = () => preview(previewList[index + 1]);
+  document.querySelector('#credits').textContent = [track.artistName, track.collectionName].filter(Boolean).join(' · ');
+  cover(artwork, track);
+  store.hidden = !track.trackViewUrl;
+  if (track.trackViewUrl) store.href = track.trackViewUrl;
+  else store.removeAttribute('href');
   document.querySelector('#track').textContent = track.trackName;
   playback.textContent = '';
   audio.src = track.previewUrl;
-  modal.showModal();
+  if (!modal.open) modal.showModal();
   audio.play().catch(() => {
-    if (modal.open) playback.textContent = 'A lejátszás nem indult el. Próbáld újra a lejátszóban.';
+    if (modal.open && playing === track) playback.textContent = 'A lejátszás nem indult el. Próbáld újra a lejátszóban.';
   });
 }
 
 modal.addEventListener('close', () => {
+  if (modal.open) return;
+  playing = null;
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
@@ -77,7 +97,10 @@ function catalogTracks(data) {
 }
 
 function cover(img, track) {
-  img.addEventListener('error', () => { img.src = 'note.svg'; }, { once: true });
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = 'note.svg';
+  };
   img.src = track.artworkUrl100 || 'note.svg';
 }
 
@@ -195,6 +218,7 @@ function display() {
   document.querySelector('#preview-filter').hidden = !catalog.length;
   reset.hidden = !catalog.length || !(keyword || genre.value || playable.checked);
   tools.hidden = !catalog.length;
+  previewList = tracks.filter(track => track.previewUrl);
   results.replaceChildren(...tracks.map(renderTrack));
   if (catalog.length && !tracks.length) {
     message.textContent = 'Nincs találat a megadott szűrőkkel.';

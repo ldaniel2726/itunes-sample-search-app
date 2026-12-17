@@ -78,7 +78,16 @@
   </template>
   <dialog aria-labelledby="track">
     <form method="dialog"><strong id="track"></strong><button aria-label="Bezárás">×</button></form>
+    <div class="record">
+      <img id="cover" width="82" height="82" alt="">
+      <div><p id="credits"></p><a id="store" target="_blank" rel="noopener noreferrer">Apple Music ↗</a></div>
+    </div>
     <audio controls controlslist="nodownload"></audio>
+    <div class="transport">
+      <button id="previous">← Előző</button>
+      <button id="next">Következő →</button>
+    </div>
+    <small lang="en">Preview provided courtesy of iTunes.</small>
     <p id="playback" role="status"></p>
   </dialog>
 </body>

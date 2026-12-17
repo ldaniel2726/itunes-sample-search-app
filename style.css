@@ -61,3 +61,9 @@ summary { cursor:pointer; font-weight:600; margin-bottom:.5rem }
   li:has(.favorite) time { grid-column:1; grid-row:2 }
   li:has(.favorite) a { grid-column:2; grid-row:2 }
 }
+.record, .transport { display:flex; align-items:center; gap:1rem; margin-bottom:1rem }
+.record p { margin:0; overflow-wrap:anywhere }
+.transport { justify-content:space-between; margin-top:.7rem; gap:.3rem }
+.transport button { padding:.65rem }
+#track { overflow-wrap:anywhere }
+#playback:empty { display:none }

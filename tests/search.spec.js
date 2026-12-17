@@ -222,3 +222,18 @@ test('favorites persist only IDs and refresh metadata on demand', async ({ page 
   await expect(page.locator('li')).toHaveCount(0);
   await expect(page.locator('#favorites')).toHaveText('Kedvencek (0)');
 });
+
+test('preview navigation skips unavailable songs and releases audio on Escape', async ({ page }) => {
+  const available = { ...song, previewUrl: 'https://example.org/preview', trackViewUrl: 'https://music.apple.com/test' };
+  await page.route(api, r => r.fulfill({ json: { results: [available, song, { ...available, trackName: 'Morning' }] } }));
+  await page.route('https://example.org/**', r => r.abort());
+  await page.goto('/?q=test');
+  await page.locator('li button').first().click();
+  await expect(page.locator('#previous')).toBeDisabled();
+  await page.click('#next');
+  await expect(page.locator('#track')).toHaveText('Morning');
+  await expect(page.locator('#next')).toBeDisabled();
+  await expect(page.locator('#store')).toHaveAttribute('href', available.trackViewUrl);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('audio')).not.toHaveAttribute('src', /.+/);
+});
