@@ -169,7 +169,13 @@ function saveFavorites() {
   updateFavorites();
   saveNote.textContent = writeLocal('favorites', [...favoriteIds]) ? '' : 'A lista csak ezen az oldalon marad meg.';
 }
-favorites.onclick = () => search(null, true);
+favorites.onclick = () => {
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ view: 'favorites', country: country.value });
+  if (clean.checked) url.searchParams.set('clean', '1');
+  if (url.href !== location.href) history.pushState(null, '', url);
+  search(null, true);
+};
 clearFavorites.onclick = () => {
   if (!confirm('Törlöd az összes kedvencet erről az eszközről?')) return;
   favoriteIds.clear();
@@ -397,9 +403,12 @@ function restoreSearch() {
   if (!country.value) country.value = 'US';
   clean.checked = params.get('clean') === '1';
   updateHint();
-  if (artist.value) {
+  if (params.get('view') === 'favorites') {
+    search(null, true);
+  } else if (artist.value) {
     search();
   } else {
+    showingFavorites = false;
     currentRequest?.abort();
     currentRequest = null;
     busy(false);

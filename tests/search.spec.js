@@ -261,3 +261,19 @@ test('card actions fit a 320px screen with long metadata', async ({ page }) => {
   await expect(page.locator('.favorite')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('favorites survive reload without leaking IDs into a link and Back restores search', async ({ page }) => {
+  const result = { ...song, trackId: 987654 };
+  await page.route(api, r => r.fulfill({ json: { results: [result] } }));
+  await page.route('https://itunes.apple.com/lookup?**', r => r.fulfill({ json: { results: [result] } }));
+  await page.goto('/?q=Test&country=HU');
+  await page.click('.favorite');
+  await page.click('#favorites');
+  await expect(page).toHaveURL(/view=favorites&country=HU$/);
+  await page.reload();
+  await expect(page.locator('#status')).toContainText('Kedvencek');
+  await expect(page.locator('li strong')).toHaveText('Evening');
+  await page.goBack();
+  await expect(page.locator('#artist')).toHaveValue('Test');
+  await expect(page.locator('#status')).toContainText('Találatok');
+});
