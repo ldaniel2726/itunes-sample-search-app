@@ -109,3 +109,18 @@ test('song and album searches use the selected field, examples reset it', async 
   await expect(page.locator('li small')).toContainText('Nightfall');
   expect(calls).toEqual(['songTerm', 'albumTerm', 'artistTerm']);
 });
+
+test('Hungarian clean search checks the request and filters explicit tracks', async ({ page }) => {
+  let params;
+  await page.route(api, r => {
+    params = new URL(r.request().url()).searchParams;
+    return r.fulfill({ json: { results: [song, { ...song, trackExplicitness: 'explicit' }] } });
+  });
+  await page.goto('/');
+  await page.selectOption('#country', 'HU');
+  await page.check('#clean');
+  await page.click('#examples button');
+  await expect(page.locator('li')).toHaveCount(1);
+  expect(params.get('country')).toBe('HU');
+  expect(params.get('explicit')).toBe('No');
+});
