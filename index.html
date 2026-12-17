@@ -47,6 +47,8 @@
     <button id="cancel" hidden>Keresés leállítása</button>
     <button id="retry" hidden>Újrapróbálkozás</button>
     <div id="tools" hidden>
+      <input id="filter" type="search" aria-label="Szűrés a találatokban" placeholder="Szűrés a találatokban">
+      <select id="genre" aria-label="Műfaj"></select>
       <select id="sort" aria-label="Találatok rendezése">
         <option value="relevance">Relevancia</option>
         <option value="title">Cím szerint</option>
@@ -55,6 +57,8 @@
         <option value="duration">Legrövidebb elöl</option>
       </select>
     </div>
+      <label id="preview-filter" hidden><input id="playable" type="checkbox"> Csak hangmintával</label>
+      <button id="reset" hidden>Szűrők törlése</button>
     <ol id="results"></ol>
   </main>
   <template id="song">

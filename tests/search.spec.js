@@ -192,3 +192,18 @@ test('sort locally and restore relevance without a new search', async ({ page })
   }
   expect(calls).toBe(1);
 });
+
+test('combine accent-insensitive text, genre and preview filters and clear them', async ({ page }) => {
+  await page.route(api, r => r.fulfill({ json: { results: [
+    song, { trackName: 'Éjjel', primaryGenreName: 'Pop', previewUrl: 'https://example.org/song' }
+  ] } }));
+  await page.goto('/?q=test');
+  await page.check('#playable');
+  await page.selectOption('#genre', 'Pop');
+  await page.fill('#filter', 'ejjel');
+  await expect(page.locator('li strong')).toHaveText('Éjjel');
+  await page.fill('#filter', 'missing');
+  await expect(page.locator('li')).toHaveCount(0);
+  await page.click('#reset');
+  await expect(page.locator('li')).toHaveCount(2);
+});

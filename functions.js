@@ -121,10 +121,36 @@ function compare(a, b) {
   return 0;
 }
 
+const filter = document.querySelector('#filter');
+const genre = document.querySelector('#genre');
+const playable = document.querySelector('#playable');
+const reset = document.querySelector('#reset');
+
+function clearFilters() {
+  filter.value = '';
+  genre.value = '';
+  playable.checked = false;
+}
+
+function normalize(value) {
+  return value.toLocaleLowerCase('hu').normalize('NFD').replace(/\p{M}/gu, '');
+}
+
 function display() {
-  const tracks = [...catalog].sort(compare);
+  const keyword = normalize(filter.value.trim());
+  const tracks = catalog.filter(track =>
+    (!playable.checked || track.previewUrl) &&
+    (!genre.value || genre.value === track.primaryGenreName) &&
+    normalize([track.trackName, track.collectionName, track.artistName].join(' ')).includes(keyword)
+  ).sort(compare);
+  document.querySelector('#preview-filter').hidden = !catalog.length;
+  reset.hidden = !catalog.length || !(keyword || genre.value || playable.checked);
   tools.hidden = !catalog.length;
   results.replaceChildren(...tracks.map(renderTrack));
+  if (catalog.length && !tracks.length) {
+    message.textContent = 'Nincs találat a megadott szűrőkkel.';
+    return;
+  }
   message.textContent = tracks.length
     ? 'Találatok száma: ' + tracks.length
     : 'Nincs találat. Próbálj másik kifejezést.';
@@ -132,9 +158,16 @@ function display() {
 
 function resetResults() {
   catalog = [];
+  clearFilters();
+  reset.hidden = true;
+  document.querySelector('#preview-filter').hidden = true;
   tools.hidden = true;
   results.replaceChildren();
 }
+filter.oninput = display;
+genre.onchange = display;
+playable.onchange = display;
+reset.onclick = () => { clearFilters(); display(); filter.focus(); };
 sort.onchange = display;
 
 async function search(event) {
@@ -174,6 +207,8 @@ async function search(event) {
     const tracks = catalogTracks(data).filter(track => !exclude || track.trackExplicitness !== 'explicit');
     if (tracks.length) rememberSearch({ term, attribute, region, exclude });
     catalog = tracks;
+    const genres = new Set(tracks.map(track => track.primaryGenreName).filter(Boolean));
+    genre.replaceChildren(new Option('Minden műfaj', ''), ...[...genres].sort(collator.compare).map(name => new Option(name, name)));
     display();
   } catch (error) {
     if (currentRequest !== request) return;
