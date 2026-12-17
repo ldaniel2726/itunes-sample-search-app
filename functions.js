@@ -1,5 +1,7 @@
 const artist = document.querySelector('#artist');
 const scope = document.querySelector('#scope');
+const country = document.querySelector('#country');
+const clean = document.querySelector('#clean');
 const hints = {
   artistTerm: 'Előadó vagy zenekar neve',
   songTerm: 'Dal címe',
@@ -119,13 +121,15 @@ async function search(event) {
   const timer = setTimeout(() => request.abort(), 15000);
   message.textContent = 'Keresés…';
   const attribute = scope.value;
-  const query = new URLSearchParams({ term, media: 'music', entity: 'song', attribute, limit: 100 });
+  const region = country.value;
+  const exclude = clean.checked;
+  const query = new URLSearchParams({ term, country: region, explicit: exclude ? 'No' : 'Yes', media: 'music', entity: 'song', attribute, limit: 100 });
   try {
     const response = await fetch('https://itunes.apple.com/search?' + query, { signal: request.signal });
     if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
     if (currentRequest !== request) return;
-    const tracks = catalogTracks(data);
+    const tracks = catalogTracks(data).filter(track => !exclude || track.trackExplicitness !== 'explicit');
     results.replaceChildren(...tracks.map(renderTrack));
     message.textContent = tracks.length
       ? 'Találatok száma: ' + tracks.length
@@ -137,6 +141,8 @@ async function search(event) {
       : error.message === '429' ? 'Túl sok keresés. Próbáld újra egy perc múlva.' : 'A keresés sikertelen. Próbáld újra később.';
     retry.hidden = false;
     retry.onclick = () => {
+      country.value = region;
+      clean.checked = exclude;
       scope.value = attribute;
       updateHint();
       artist.value = term;

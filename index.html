@@ -23,6 +23,18 @@
       <input id="artist" type="search" aria-label="Előadó neve" placeholder="Előadó vagy zenekar neve" required maxlength="100">
       <button type="submit">Keresés</button>
     </form>
+    <div class="options">
+      <label>Régió
+        <select id="country">
+          <option value="US">Egyesült Államok</option>
+          <option value="HU">Magyarország</option>
+          <option value="GB">Egyesült Királyság</option>
+          <option value="DE">Németország</option>
+          <option value="AT">Ausztria</option>
+        </select>
+      </label>
+      <label><input id="clean" type="checkbox"> Explicit dalok kizárása</label>
+    </div>
     <div id="examples">Például <button>Daft Punk</button><button>ABBA</button><button>Queen</button></div>
     <p id="status" role="status"></p>
     <button id="cancel" hidden>Keresés leállítása</button>
