@@ -53,3 +53,13 @@ test('a new search cancels the previous request', async ({ page }) => {
     release();
   }
 });
+
+test('long catalog titles render as text without widening the page', async ({ page }) => {
+  const title = '<em>Live</em>' + 'x'.repeat(160);
+  await page.route(api, route => route.fulfill({ json: { results: [{ ...song, trackName: title }] } }));
+  await page.goto('/');
+  await page.locator('#examples button').first().click();
+  await expect(page.locator('li strong')).toHaveText(title);
+  await expect(page.locator('li em')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
