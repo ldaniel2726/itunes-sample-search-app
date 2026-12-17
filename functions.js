@@ -137,6 +137,7 @@ async function search(event) {
     const data = await response.json();
     if (currentRequest !== request) return;
     const tracks = catalogTracks(data).filter(track => !exclude || track.trackExplicitness !== 'explicit');
+    if (tracks.length) rememberSearch({ term, attribute, region, exclude });
     results.replaceChildren(...tracks.map(renderTrack));
     message.textContent = tracks.length
       ? 'Találatok száma: ' + tracks.length
@@ -226,4 +227,52 @@ function restoreSearch() {
   }
 }
 window.addEventListener('popstate', restoreSearch);
+
+const remember = document.querySelector('#remember');
+const forget = document.querySelector('#forget');
+const recent = document.querySelector('#recent');
+remember.checked = readLocal('remember', false) === true;
+const stored = readLocal('recent', []);
+let searches = remember.checked && Array.isArray(stored)
+  ? stored.filter(entry => typeof entry?.term === 'string' && Object.hasOwn(hints, entry.attribute)
+    && [...country.options].some(option => option.value === entry.region)).slice(0, 5)
+  : [];
+
+function renderHistory() {
+  forget.hidden = searches.length === 0;
+  recent.replaceChildren(...searches.map(entry => {
+    const button = document.createElement('button');
+    button.textContent = entry.term + ' · ' + entry.region;
+    button.title = hints[entry.attribute];
+    button.onclick = () => {
+      artist.value = entry.term;
+      scope.value = entry.attribute;
+      country.value = entry.region;
+      clean.checked = entry.exclude === true;
+      updateHint();
+      artist.form.requestSubmit();
+    };
+    return button;
+  }));
+}
+
+function saveHistory() {
+  const saved = writeLocal('recent', searches);
+  const enabled = writeLocal('remember', remember.checked);
+  document.querySelector('#history-note').textContent = saved && enabled ? '' : 'A böngésző nem engedte az előzmények módosítását.';
+  renderHistory();
+}
+
+function rememberSearch(entry) {
+  if (!remember.checked) return;
+  searches = [entry, ...searches.filter(old => JSON.stringify(old) !== JSON.stringify(entry))].slice(0, 5);
+  saveHistory();
+}
+
+forget.onclick = () => { searches = []; saveHistory(); };
+remember.onchange = () => {
+  if (!remember.checked) searches = [];
+  saveHistory();
+};
+renderHistory();
 restoreSearch();
