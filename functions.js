@@ -1,4 +1,16 @@
 const artist = document.querySelector('#artist');
+const scope = document.querySelector('#scope');
+const hints = {
+  artistTerm: 'Előadó vagy zenekar neve',
+  songTerm: 'Dal címe',
+  albumTerm: 'Album címe',
+};
+
+function updateHint() {
+  artist.placeholder = hints[scope.value];
+  artist.setAttribute('aria-label', hints[scope.value]);
+}
+scope.addEventListener('change', updateHint);
 const results = document.querySelector('#results');
 const message = document.querySelector('#status');
 const modal = document.querySelector('dialog');
@@ -71,7 +83,7 @@ function renderTrack(track) {
   const item = document.querySelector('#song').content.cloneNode(true);
   cover(item.querySelector('img'), track);
   item.querySelector('strong').textContent = track.trackName;
-  item.querySelector('small').textContent = [track.artistName, track.releaseDate?.slice(0, 4)].filter(Boolean).join(' · ');
+  item.querySelector('small').textContent = [track.artistName, track.collectionName, track.releaseDate?.slice(0, 4)].filter(Boolean).join(' · ');
   const seconds = Number.isFinite(track.trackTimeMillis) && track.trackTimeMillis > 0 ? Math.floor(track.trackTimeMillis / 1000) : NaN;
   item.querySelector('time').textContent = Number.isFinite(seconds)
     ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '—';
@@ -98,7 +110,7 @@ async function search(event) {
   const term = artist.value.trim();
   if (!term) {
     artist.focus();
-    message.textContent = 'Írd be az előadó nevét.';
+    message.textContent = 'Adj meg egy keresőkifejezést.';
     return;
   }
   const request = new AbortController();
@@ -106,7 +118,8 @@ async function search(event) {
   busy(true);
   const timer = setTimeout(() => request.abort(), 15000);
   message.textContent = 'Keresés…';
-  const query = new URLSearchParams({ term, media: 'music', entity: 'song', attribute: 'artistTerm', limit: 100 });
+  const attribute = scope.value;
+  const query = new URLSearchParams({ term, media: 'music', entity: 'song', attribute, limit: 100 });
   try {
     const response = await fetch('https://itunes.apple.com/search?' + query, { signal: request.signal });
     if (!response.ok) throw new Error(String(response.status));
@@ -116,7 +129,7 @@ async function search(event) {
     results.replaceChildren(...tracks.map(renderTrack));
     message.textContent = tracks.length
       ? 'Találatok száma: ' + tracks.length
-      : 'Nincs találat. Próbálj másik előadót.';
+      : 'Nincs találat. Próbálj másik kifejezést.';
   } catch (error) {
     if (currentRequest !== request) return;
     message.textContent = request.signal.aborted
@@ -124,6 +137,8 @@ async function search(event) {
       : error.message === '429' ? 'Túl sok keresés. Próbáld újra egy perc múlva.' : 'A keresés sikertelen. Próbáld újra később.';
     retry.hidden = false;
     retry.onclick = () => {
+      scope.value = attribute;
+      updateHint();
       artist.value = term;
       artist.form.requestSubmit();
     };
@@ -136,6 +151,8 @@ async function search(event) {
 artist.form.addEventListener('submit', search);
 document.querySelectorAll('#examples button').forEach(button => {
   button.addEventListener('click', () => {
+    scope.value = 'artistTerm';
+    updateHint();
     artist.value = button.textContent;
     artist.form.requestSubmit();
   });
