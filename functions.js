@@ -4,7 +4,22 @@ const message = document.querySelector('#status');
 const modal = document.querySelector('dialog');
 const audio = document.querySelector('audio');
 const playback = document.querySelector('#playback');
+const cancel = document.querySelector('#cancel');
+const retry = document.querySelector('#retry');
 let currentRequest;
+
+function busy(active) {
+  cancel.hidden = !active;
+  results.setAttribute('aria-busy', String(active));
+}
+
+cancel.onclick = () => {
+  currentRequest?.abort();
+  currentRequest = null;
+  busy(false);
+  message.textContent = 'Keresés leállítva.';
+  artist.focus();
+};
 
 function preview(track) {
   document.querySelector('#track').textContent = track.trackName;
@@ -76,6 +91,9 @@ function renderTrack(track) {
 async function search(event) {
   event.preventDefault();
   currentRequest?.abort();
+  currentRequest = null;
+  retry.hidden = true;
+  busy(false);
   results.replaceChildren();
   const term = artist.value.trim();
   if (!term) {
@@ -85,12 +103,13 @@ async function search(event) {
   }
   const request = new AbortController();
   currentRequest = request;
+  busy(true);
   const timer = setTimeout(() => request.abort(), 15000);
   message.textContent = 'Keresés…';
   const query = new URLSearchParams({ term, media: 'music', entity: 'song', attribute: 'artistTerm', limit: 100 });
   try {
     const response = await fetch('https://itunes.apple.com/search?' + query, { signal: request.signal });
-    if (!response.ok) throw new Error('Search failed');
+    if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
     if (currentRequest !== request) return;
     const tracks = catalogTracks(data);
@@ -98,10 +117,19 @@ async function search(event) {
     message.textContent = tracks.length
       ? 'Találatok száma: ' + tracks.length
       : 'Nincs találat. Próbálj másik előadót.';
-  } catch {
-    if (currentRequest === request) message.textContent = 'A keresés sikertelen. Próbáld újra később.';
+  } catch (error) {
+    if (currentRequest !== request) return;
+    message.textContent = request.signal.aborted
+      ? 'A keresés túllépte az időkorlátot.'
+      : error.message === '429' ? 'Túl sok keresés. Próbáld újra egy perc múlva.' : 'A keresés sikertelen. Próbáld újra később.';
+    retry.hidden = false;
+    retry.onclick = () => {
+      artist.value = term;
+      artist.form.requestSubmit();
+    };
   } finally {
     clearTimeout(timer);
+    if (currentRequest === request) busy(false);
   }
 }
 
