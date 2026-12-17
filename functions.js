@@ -103,7 +103,8 @@ function renderTrack(track) {
 }
 
 async function search(event) {
-  event.preventDefault();
+  event?.preventDefault();
+  if (modal.open) modal.close();
   currentRequest?.abort();
   currentRequest = null;
   retry.hidden = true;
@@ -123,6 +124,12 @@ async function search(event) {
   const attribute = scope.value;
   const region = country.value;
   const exclude = clean.checked;
+  if (event) {
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({ q: term, by: attribute, country: region });
+    if (exclude) url.searchParams.set('clean', '1');
+    if (url.href !== location.href) history.pushState(null, '', url);
+  }
   const query = new URLSearchParams({ term, country: region, explicit: exclude ? 'No' : 'Yes', media: 'music', entity: 'song', attribute, limit: 100 });
   try {
     const response = await fetch('https://itunes.apple.com/search?' + query, { signal: request.signal });
@@ -168,3 +175,27 @@ theme.addEventListener('click', () => {
   const dark = document.body.classList.toggle('dark');
   theme.setAttribute('aria-pressed', String(dark));
 });
+
+function restoreSearch() {
+  const params = new URLSearchParams(location.search);
+  artist.value = (params.get('q') || '').trim().slice(0, 100);
+  scope.value = params.get('by') || 'artistTerm';
+  if (!scope.value) scope.value = 'artistTerm';
+  country.value = params.get('country') || 'US';
+  if (!country.value) country.value = 'US';
+  clean.checked = params.get('clean') === '1';
+  updateHint();
+  if (artist.value) {
+    search();
+  } else {
+    currentRequest?.abort();
+    currentRequest = null;
+    busy(false);
+    retry.hidden = true;
+    results.replaceChildren();
+    message.textContent = '';
+    if (modal.open) modal.close();
+  }
+}
+window.addEventListener('popstate', restoreSearch);
+restoreSearch();
