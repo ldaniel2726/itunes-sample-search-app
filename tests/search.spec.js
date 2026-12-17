@@ -160,3 +160,19 @@ test('theme remains interactive when browser storage is blocked', async ({ page 
   await page.click('#theme');
   await expect(page.locator('#theme')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('recent queries require opt-in and can be cleared', async ({ page }) => {
+  await page.route(api, r => r.fulfill({ json: { results: [song] } }));
+  await page.goto('/?q=Test');
+  await expect(page.locator('li')).toHaveCount(1);
+  await page.click('summary');
+  await expect(page.locator('#recent button')).toHaveCount(0);
+  await page.check('#remember');
+  await page.click('#examples button');
+  await expect(page.locator('#recent button')).toHaveCount(1);
+  await page.reload();
+  await page.locator('#history').evaluate(el => { el.open = true; });
+  await expect(page.locator('#recent button')).toHaveCount(1);
+  await page.click('#forget');
+  await expect(page.locator('#recent button')).toHaveCount(0);
+});
