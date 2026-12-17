@@ -46,3 +46,8 @@ input[type=checkbox] { accent-color:var(--accent); vertical-align:middle; width:
 summary { cursor:pointer; font-weight:600; margin-bottom:.5rem }
 #recent { display:flex; flex-wrap:wrap; gap:.5rem; margin:.6rem 0 }
 #recent button { overflow-wrap:anywhere; max-width:100% }
+[hidden] { display:none !important }
+#tools { display:flex; flex-wrap:wrap; gap:.6rem; margin-bottom:.8rem }
+#tools > * { flex:1 1 11rem; min-width:0; max-width:100%; padding:.75rem; font-size:.9rem }
+#preview-filter, #reset { font-size:.88rem }
+#reset { padding:.3rem .6rem; margin-left:.5rem }
