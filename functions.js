@@ -102,6 +102,41 @@ function renderTrack(track) {
   return item;
 }
 
+const tools = document.querySelector('#tools');
+const sort = document.querySelector('#sort');
+const collator = new Intl.Collator('hu', { numeric: true, sensitivity: 'base' });
+let catalog = [];
+
+function compare(a, b) {
+  if (sort.value === 'title') return collator.compare(a.trackName, b.trackName);
+  if (sort.value === 'duration') {
+    const duration = track => track.trackTimeMillis > 0 ? track.trackTimeMillis : Infinity;
+    return duration(a) - duration(b);
+  }
+  if (sort.value === 'newest' || sort.value === 'oldest') {
+    const sign = sort.value === 'newest' ? -1 : 1;
+    const date = track => Number.isFinite(Date.parse(track.releaseDate)) ? sign * Date.parse(track.releaseDate) : Infinity;
+    return date(a) - date(b);
+  }
+  return 0;
+}
+
+function display() {
+  const tracks = [...catalog].sort(compare);
+  tools.hidden = !catalog.length;
+  results.replaceChildren(...tracks.map(renderTrack));
+  message.textContent = tracks.length
+    ? 'Találatok száma: ' + tracks.length
+    : 'Nincs találat. Próbálj másik kifejezést.';
+}
+
+function resetResults() {
+  catalog = [];
+  tools.hidden = true;
+  results.replaceChildren();
+}
+sort.onchange = display;
+
 async function search(event) {
   event?.preventDefault();
   if (modal.open) modal.close();
@@ -109,7 +144,7 @@ async function search(event) {
   currentRequest = null;
   retry.hidden = true;
   busy(false);
-  results.replaceChildren();
+  resetResults();
   const term = artist.value.trim();
   if (!term) {
     artist.focus();
@@ -138,10 +173,8 @@ async function search(event) {
     if (currentRequest !== request) return;
     const tracks = catalogTracks(data).filter(track => !exclude || track.trackExplicitness !== 'explicit');
     if (tracks.length) rememberSearch({ term, attribute, region, exclude });
-    results.replaceChildren(...tracks.map(renderTrack));
-    message.textContent = tracks.length
-      ? 'Találatok száma: ' + tracks.length
-      : 'Nincs találat. Próbálj másik kifejezést.';
+    catalog = tracks;
+    display();
   } catch (error) {
     if (currentRequest !== request) return;
     message.textContent = request.signal.aborted
@@ -221,7 +254,7 @@ function restoreSearch() {
     currentRequest = null;
     busy(false);
     retry.hidden = true;
-    results.replaceChildren();
+    resetResults();
     message.textContent = '';
     if (modal.open) modal.close();
   }
