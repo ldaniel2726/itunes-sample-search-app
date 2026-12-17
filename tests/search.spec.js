@@ -237,3 +237,18 @@ test('preview navigation skips unavailable songs and releases audio on Escape', 
   await page.keyboard.press('Escape');
   await expect(page.locator('audio')).not.toHaveAttribute('src', /.+/);
 });
+
+test('show more appends a batch and filtering still finds the last track', async ({ page }) => {
+  const results = Array.from({ length: 60 }, (_, i) => ({ ...song, trackName: 'Track ' + (i + 1) }));
+  let calls = 0;
+  await page.route(api, r => { calls++; return r.fulfill({ json: { results } }); });
+  await page.goto('/?q=test');
+  await expect(page.locator('li')).toHaveCount(25);
+  await page.click('#more');
+  await expect(page.locator('li')).toHaveCount(50);
+  await expect(page.locator('li').nth(25)).toBeFocused();
+  await page.fill('#filter', 'Track 60');
+  await expect(page.locator('li strong')).toHaveText('Track 60');
+  await expect(page.locator('#more')).toBeHidden();
+  expect(calls).toBe(1);
+});

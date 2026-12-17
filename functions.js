@@ -208,6 +208,28 @@ function normalize(value) {
   return value.toLocaleLowerCase('hu').normalize('NFD').replace(/\p{M}/gu, '');
 }
 
+const more = document.querySelector('#more');
+const batchSize = 25;
+let visibleTracks = [];
+
+function appendBatch() {
+  const offset = results.childElementCount;
+  const batch = visibleTracks.slice(offset, offset + batchSize);
+  results.append(...batch.map(renderTrack));
+  const left = visibleTracks.length - results.childElementCount;
+  more.hidden = left <= 0;
+  more.textContent = 'További dalok (' + left + ')';
+  return results.children[offset];
+}
+
+more.onclick = () => {
+  const first = appendBatch();
+  if (first) {
+    first.tabIndex = -1;
+    first.focus();
+  }
+};
+
 function display() {
   const keyword = normalize(filter.value.trim());
   const tracks = catalog.filter(track =>
@@ -219,7 +241,9 @@ function display() {
   reset.hidden = !catalog.length || !(keyword || genre.value || playable.checked);
   tools.hidden = !catalog.length;
   previewList = tracks.filter(track => track.previewUrl);
-  results.replaceChildren(...tracks.map(renderTrack));
+  visibleTracks = tracks;
+  results.replaceChildren();
+  appendBatch();
   if (catalog.length && !tracks.length) {
     message.textContent = 'Nincs találat a megadott szűrőkkel.';
     return;
@@ -236,6 +260,9 @@ function display() {
 
 function resetResults() {
   catalog = [];
+  visibleTracks = [];
+  previewList = [];
+  more.hidden = true;
   clearFilters();
   reset.hidden = true;
   document.querySelector('#preview-filter').hidden = true;
