@@ -15,6 +15,11 @@
   <main>
     <h1>Kit hallgatnál?</h1>
     <form role="search">
+      <select id="scope" aria-label="Keresés típusa">
+        <option value="artistTerm">Előadó</option>
+        <option value="songTerm">Dalcím</option>
+        <option value="albumTerm">Album</option>
+      </select>
       <input id="artist" type="search" aria-label="Előadó neve" placeholder="Előadó vagy zenekar neve" required maxlength="100">
       <button type="submit">Keresés</button>
     </form>

@@ -90,3 +90,22 @@ test('retry restores the failed request and clears busy state', async ({ page })
   expect(calls).toEqual(['ABBA', 'ABBA']);
   await expect(page.locator('#results')).toHaveAttribute('aria-busy', 'false');
 });
+
+test('song and album searches use the selected field, examples reset it', async ({ page }) => {
+  const calls = [];
+  await page.route(api, r => {
+    calls.push(new URL(r.request().url()).searchParams.get('attribute'));
+    return r.fulfill({ json: { results: [{ ...song, collectionName: 'Nightfall' }] } });
+  });
+  await page.goto('/');
+  for (const mode of ['songTerm', 'albumTerm']) {
+    await page.selectOption('#scope', mode);
+    await page.fill('#artist', 'Nightfall');
+    const reply = page.waitForResponse(api);
+    await page.press('#artist', 'Enter');
+    await reply;
+  }
+  await page.locator('#examples button').first().click();
+  await expect(page.locator('li small')).toContainText('Nightfall');
+  expect(calls).toEqual(['songTerm', 'albumTerm', 'artistTerm']);
+});
