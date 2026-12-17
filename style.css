@@ -67,3 +67,4 @@ summary { cursor:pointer; font-weight:600; margin-bottom:.5rem }
 .transport button { padding:.65rem }
 #track { overflow-wrap:anywhere }
 #playback:empty { display:none }
+#more { display:block; margin:1.5rem auto }
