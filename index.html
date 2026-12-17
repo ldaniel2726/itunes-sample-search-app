@@ -83,6 +83,11 @@
     </div>
       <label id="preview-filter" hidden><input id="playable" type="checkbox"> Csak hangmintával</label>
       <button id="reset" hidden>Szűrők törlése</button>
+    <section id="details" tabindex="-1" hidden aria-labelledby="detail-title">
+      <button id="dismiss" aria-label="Bezárás">×</button>
+      <h2 id="detail-title"></h2>
+      <div id="detail-content" aria-live="polite"></div>
+    </section>
     <ol id="results"></ol>
     <button id="more" aria-controls="results" hidden>További dalok</button>
   </main>
