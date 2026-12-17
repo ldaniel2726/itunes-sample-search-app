@@ -300,3 +300,16 @@ test('album lookup orders discs and removes explicit tracks', async ({ page }) =
   await page.locator('.detail-link').click()
   await expect(page.locator('#details p')).toHaveText([/First/, /Evening/])
 })
+test('import is atomic and export contains only unique IDs', async ({ page }) => {
+  await page.goto('/')
+  const upload = data => page.locator('#file').setInputFiles({
+    name: 'ids.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data))
+  })
+  await upload([1, 1, 2])
+  await expect(page.locator('#favorites')).toContainText('(2)')
+  await upload([3, -1])
+  await expect(page.locator('#save-note')).toContainText('Érvénytelen')
+  const download = page.waitForEvent('download')
+  await page.locator('#export').click()
+  expect(require('node:fs').readFileSync(await (await download).path(), 'utf8')).toBe('[1,2]')
+})

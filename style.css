@@ -96,7 +96,7 @@ summary { cursor:pointer; font-weight:600; margin-bottom:.5rem }
 #examples button { color:var(--ink); padding:.5rem 1rem }
 #examples button:hover { color:var(--accent) }
 #history { width:fit-content; max-width:100% }
-.library:has(#clear-favorites[hidden]):has(#save-note:empty), #status:empty { display:none }
+#status:empty { display:none }
 li strong { font-size:1.06rem }
 li small { margin-top:.15rem }
 li .favorite[aria-pressed=false] { color:var(--muted) }
