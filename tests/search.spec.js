@@ -74,3 +74,19 @@ test('partial records and duplicate IDs cannot break the other tracks', async ({
   await expect(page.locator('li time')).toHaveText('—');
   await expect(page.locator('li a')).toHaveCount(0);
 });
+
+test('retry restores the failed request and clears busy state', async ({ page }) => {
+  const calls = [];
+  await page.route(api, route => {
+    calls.push(new URL(route.request().url()).searchParams.get('term'));
+    return route.fulfill(calls.length === 1 ? { status: 429 } : { json: { results: [song] } });
+  });
+  await page.goto('/');
+  await page.getByText('ABBA', { exact: true }).click();
+  await expect(page.locator('#status')).toContainText('Túl sok');
+  await page.fill('#artist', 'Other');
+  await page.click('#retry');
+  await expect(page.locator('li')).toHaveCount(1);
+  expect(calls).toEqual(['ABBA', 'ABBA']);
+  await expect(page.locator('#results')).toHaveAttribute('aria-busy', 'false');
+});
