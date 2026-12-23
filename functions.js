@@ -104,6 +104,36 @@ function cover(img, track) {
   img.src = track.artworkUrl100 || 'note.svg';
 }
 
+function shareControl(kind, id, region, exclude) {
+  const url = new URL(location.pathname, location.origin);
+  url.search = new URLSearchParams({ item: kind, id, country: region });
+  if (exclude) url.searchParams.set('clean', '1');
+  const group = document.createElement('span');
+  group.className = 'share';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = translate('Link másolása');
+  button.dataset.share = kind;
+  const field = document.createElement('input');
+  field.readOnly = true;
+  field.hidden = true;
+  field.value = url.href;
+  field.setAttribute('aria-label', translate('Megosztható link'));
+  field.onclick = () => field.select();
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(url.href);
+      button.textContent = translate('Link másolva');
+    } catch {
+      field.hidden = false;
+      field.focus();
+      field.select();
+    }
+  };
+  group.append(button, field);
+  return group;
+}
+
 function renderTrack(track) {
   const item = document.querySelector('#song').content.cloneNode(true);
   cover(item.querySelector('img'), track);
@@ -124,7 +154,8 @@ function renderTrack(track) {
   }
   const favorite = item.querySelector('.favorite');
   if (Number.isSafeInteger(track.trackId)) {
-    item.querySelector('div').append(playlistButton(track.trackId));
+    item.querySelector('div').append(playlistButton(track.trackId),
+      shareControl('song', track.trackId, track.region, track.exclude));
     const update = () => {
       const active = favoriteIds.has(track.trackId);
       favorite.setAttribute('aria-pressed', String(active));
@@ -414,6 +445,12 @@ function hideDetails() {
 }
 document.querySelector('#dismiss').onclick = () => {
   hideDetails();
+  const address = new URL(location.href);
+  if (['album','artist'].includes(address.searchParams.get('item'))) {
+    address.searchParams.delete('item');
+    address.searchParams.delete('id');
+    history.replaceState(null, '', address);
+  }
   if (originButton?.isConnected) originButton.focus();
   else artist.focus();
 };
@@ -429,7 +466,7 @@ function detailButton(label, title, id, entity = 'album') {
 
 async function openDetails(button, title, id, entity) {
   hideDetails();
-  if (!panel.contains(button)) originButton = button;
+  if (!button || !button.closest('#details')) originButton = button;
   panel.hidden = false;
   document.querySelector('#detail-title').textContent = title;
   content.textContent = translate('Betöltés…');
@@ -438,17 +475,28 @@ async function openDetails(button, title, id, entity) {
   const request = lookup = new AbortController();
   const timeout = setTimeout(() => request.abort(), 15000);
   const exclude = clean.checked;
-  const query = new URLSearchParams({ id, country: country.value, entity, limit: 200 });
+  const region = country.value;
+  const query = new URLSearchParams({ id, country: region, entity, limit: 200 });
   try {
     const response = await fetch('https://itunes.apple.com/lookup?' + query, { signal: request.signal });
     if (!response.ok) throw new Error();
     const { results } = await response.json();
     if (request !== lookup || panel.hidden) return;
-    if (entity === 'song') {
+    if (!Array.isArray(results) || !results.length) throw new Error();
+    const albumView = entity === 'song';
+    const record = results.find(item => albumView ? item?.collectionId === id : item?.artistId === id);
+    // A song credit may name collaborators while the artist ID refers to one act.
+    const name = albumView ? record?.collectionName : record?.artistName;
+    if (exclude && albumView && record?.collectionExplicitness === 'explicit') throw new Error();
+    if (typeof name === 'string' && name.trim()) document.querySelector('#detail-title').textContent = name;
+    else if (!title) throw new Error();
+    const share = shareControl(albumView ? 'album' : 'artist', id, region, exclude);
+    if (albumView) {
       const songs = catalogTracks({ results }).filter(track =>
         track.collectionId === id && (!exclude || track.trackExplicitness !== 'explicit')
       ).sort((a, b) => (a.discNumber || 1) - (b.discNumber || 1) || a.trackNumber - b.trackNumber);
       content.textContent = translate('Dalok (') + songs.length + ')';
+      content.append(share);
       for (const track of songs) {
         const row = document.createElement('p');
         row.textContent = [(track.discNumber || 1) + '.' + (track.trackNumber || '–'), track.trackName, track.artistName].filter(Boolean).join(' · ');
@@ -467,6 +515,7 @@ async function openDetails(button, title, id, entity) {
     const profile = results.find(row => row?.wrapperType === 'artist');
     const albums = results.filter(row => row?.collectionName && (!exclude || row.collectionExplicitness !== 'explicit'));
     content.textContent = [profile?.primaryGenreName, translate('Albumok (') + albums.length + ')'].filter(Boolean).join(' · ');
+    content.append(share);
     for (const album of albums) {
       const row = document.createElement('p');
       row.textContent = [album.collectionName, String(album.releaseDate || '').slice(0, 4)].filter(Boolean).join(' · ');
@@ -475,7 +524,10 @@ async function openDetails(button, title, id, entity) {
       content.append(row);
     }
   } catch {
-    if (request === lookup && !panel.hidden) content.textContent = translate('A részletek nem érhetők el.');
+    if (request === lookup && !panel.hidden) {
+      document.querySelector('#detail-title').textContent = title || translate('Nincs találat');
+      content.textContent = translate('A részletek nem érhetők el.');
+    }
   } finally {
     clearTimeout(timeout);
   }
@@ -499,7 +551,7 @@ playable.onchange = display;
 reset.onclick = () => { clearFilters(); display(); filter.focus(); };
 sort.onchange = display;
 
-async function search(event, savedOnly = false, list = null) {
+async function search(event, savedOnly = false, list = null, songId = null) {
   event?.preventDefault();
   if (modal.open) modal.close();
   currentRequest?.abort();
@@ -509,7 +561,7 @@ async function search(event, savedOnly = false, list = null) {
   resetResults();
   showingFavorites = savedOnly;
   viewedList = list;
-  const selectedIds = list ? list.ids : savedOnly ? [...favoriteIds] : null;
+  const selectedIds = songId ? [songId] : list ? list.ids : savedOnly ? [...favoriteIds] : null;
   const term = artist.value.trim();
   if (selectedIds && !selectedIds.length) {
     display();
@@ -547,7 +599,7 @@ async function search(event, savedOnly = false, list = null) {
       (!selectedIds || selectedIds.includes(track.trackId)) && (!savedOnly || favoriteIds.has(track.trackId)) && (!exclude || track.trackExplicitness !== 'explicit'));
     if (list) tracks.sort((a, b) => list.ids.indexOf(a.trackId) - list.ids.indexOf(b.trackId));
     if (!selectedIds && tracks.length) rememberSearch({ term, attribute, region, exclude });
-    catalog = tracks;
+    catalog = tracks.map(track => ({ ...track, region, exclude }));
     const genres = new Set(tracks.map(track => track.primaryGenreName).filter(Boolean));
     genre.replaceChildren(new Option(translate('Minden műfaj'), ''), ...[...genres].sort(collator.compare).map(name => new Option(name, name)));
     display();
@@ -563,7 +615,8 @@ async function search(event, savedOnly = false, list = null) {
       scope.value = attribute;
       updateHint();
       artist.value = term;
-      if (list && playlists.includes(list)) search(null, false, list);
+      if (songId) search(null, false, null, songId);
+      else if (list && playlists.includes(list)) search(null, false, list);
       else if (savedOnly) search(null, true);
       else artist.form.requestSubmit();
     };
@@ -625,7 +678,26 @@ function restoreSearch() {
   if (!country.value) country.value = 'US';
   clean.checked = params.get('clean') === '1';
   updateHint();
-  if (params.get('view') === 'favorites') {
+  if (params.has('item')) {
+    currentRequest?.abort();
+    currentRequest = null;
+    busy(false);
+    retry.hidden = true;
+    showingFavorites = false;
+    viewedList = null;
+    resetResults();
+    if (modal.open) modal.close();
+    message.textContent = '';
+    const kind = params.get('item');
+    const raw = params.get('id') || '';
+    const id = Number(raw);
+    if (!/^[1-9][0-9]*$/.test(raw) || !Number.isSafeInteger(id) || !['artist', 'album', 'song'].includes(kind)) {
+      message.textContent = translate('Érvénytelen link.');
+      return;
+    }
+    if (kind === 'song') search(null, false, null, id);
+    else openDetails(null, '', id, kind === 'album' ? 'song' : 'album');
+  } else if (params.get('view') === 'favorites') {
     search(null, true);
   } else if (artist.value) {
     search();

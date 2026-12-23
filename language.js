@@ -1,4 +1,9 @@
 const english = {
+  "Link másolása": "Copy link",
+  "Link másolva": "Link copied",
+  "Megosztható link": "Shareable link",
+  "Nincs találat": "No results",
+  "Érvénytelen link.": "Invalid link.",
   "Lejátszási listák": "Playlists",
   "Új lista": "New playlist",
   "Kiválasztott lista": "Selected playlist",
