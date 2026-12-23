@@ -351,7 +351,7 @@ test('named lists preserve order and support edits independently of favorites', 
   await expect(page.locator('#list-actions')).toBeHidden()
 })
 test('shared music URLs restore the catalog item and omit personal data', async ({ page }) => {
-  const track = { ...song, trackId: 7, artistId: 8, collectionId: 9, collectionName: 'Record' }
+  const track = { ...song, artistName: 'R&B and guests', trackId: 7, artistId: 8, collectionId: 9, collectionName: 'Record' }
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
   await page.route(api, r => r.fulfill({ json: { results: [track] } }))
   await page.route('**/lookup?**', r => {
@@ -363,6 +363,7 @@ test('shared music URLs restore the catalog item and omit personal data', async 
     await page.goto('/?q=private&country=HU&clean=1')
     if (kind !== 'song') await page.locator('li .detail-link').nth(kind === 'artist' ? 0 : 1).click()
     await page.click('[data-share=' + kind + ']')
+    if (kind === 'artist') await expect(page.locator('#detail-title')).toHaveText('R&B')
     const url = await page.locator('.share input:visible').inputValue()
     expect(url).toContain('country=HU&clean=1')
     expect(url).not.toContain('private')

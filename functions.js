@@ -485,11 +485,11 @@ async function openDetails(button, title, id, entity) {
     if (!Array.isArray(results) || !results.length) throw new Error();
     const albumView = entity === 'song';
     const record = results.find(item => albumView ? item?.collectionId === id : item?.artistId === id);
-    if (!title) {
-      const name = albumView ? record?.collectionName : record?.artistName;
-      if (typeof name !== 'string' || (exclude && albumView && record.collectionExplicitness === 'explicit')) throw new Error();
-      document.querySelector('#detail-title').textContent = name;
-    }
+    // A song credit may name collaborators while the artist ID refers to one act.
+    const name = albumView ? record?.collectionName : record?.artistName;
+    if (exclude && albumView && record?.collectionExplicitness === 'explicit') throw new Error();
+    if (typeof name === 'string' && name.trim()) document.querySelector('#detail-title').textContent = name;
+    else if (!title) throw new Error();
     const share = shareControl(albumView ? 'album' : 'artist', id, region, exclude);
     if (albumView) {
       const songs = catalogTracks({ results }).filter(track =>
