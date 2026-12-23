@@ -350,3 +350,27 @@ test('named lists preserve order and support edits independently of favorites', 
   await page.click('#delete-list')
   await expect(page.locator('#list-actions')).toBeHidden()
 })
+test('shared music URLs restore the catalog item and omit personal data', async ({ page }) => {
+  const track = { ...song, trackId: 7, artistId: 8, collectionId: 9, collectionName: 'Record' }
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.route(api, r => r.fulfill({ json: { results: [track] } }))
+  await page.route('**/lookup?**', r => {
+    const id = new URL(r.request().url()).searchParams.get('id')
+    const results = id === '8' ? [{ wrapperType: 'artist', artistId: 8, artistName: 'R&B' }, { collectionId: 9, collectionName: 'Record' }] : [track]
+    return r.fulfill({ json: { results } })
+  })
+  for (const kind of ['song', 'artist', 'album']) {
+    await page.goto('/?q=private&country=HU&clean=1')
+    if (kind !== 'song') await page.locator('li .detail-link').nth(kind === 'artist' ? 0 : 1).click()
+    await page.click('[data-share=' + kind + ']')
+    const url = await page.locator('.share input:visible').inputValue()
+    expect(url).toContain('country=HU&clean=1')
+    expect(url).not.toContain('private')
+    await page.goto(url)
+    await expect(page.locator(kind === 'song' ? 'li strong' : '#detail-title')).toHaveText(
+      { song: 'Evening', artist: 'R&B', album: 'Record' }[kind])
+    await expect(page.locator('audio')).not.toHaveAttribute('src', /.+/)
+  }
+  await page.goto('/?item=song&id=7,8&lang=en')
+  await expect(page.locator('#status')).toHaveText('Invalid link.')
+})

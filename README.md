@@ -38,3 +38,6 @@ Playwright tests phone and desktop layouts against simulated catalog responses, 
 ### Personal playlists
 
 Open Playlists and create a list. Use the buttons under songs to add or remove them from the selected list. Open refreshes availability from the selected storefront and displays songs in the order you added them. Each list stores its name and up to 100 unique song IDs locally in this browser. You can rename or delete a list without affecting favorites.
+### Sharing
+
+Use Copy link on a song or inside an artist or album panel. The URL contains the item type and ID, country and optional explicit-content filter. It opens a new lookup without autoplay. If clipboard access is blocked, copy the selected URL manually.

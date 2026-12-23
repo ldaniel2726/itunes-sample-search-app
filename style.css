@@ -162,3 +162,6 @@ li div button.detail-link:enabled, #details button.detail-link { background:tran
 li div button.membership:enabled { color:var(--accent); background:transparent; margin:.4rem .3rem 0 0; padding:.35rem .5rem; font-size:.8rem; overflow-wrap:anywhere; max-width:100% }
 li div button.membership[aria-pressed=true] { border-color:var(--accent) }
 #status { overflow-wrap:anywhere }
+li div .share button:enabled, #details .share button { color:var(--accent); background:transparent; margin:.4rem .3rem 0 0; padding:.35rem .5rem; font-size:.8rem; max-width:100%; overflow-wrap:anywhere }
+.share input { display:block; font-size:.8rem; padding:.5rem; width:100% }
+.share input[hidden] { display:none }
