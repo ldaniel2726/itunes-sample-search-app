@@ -35,3 +35,6 @@ npm test
 ```
 
 Playwright tests phone and desktop layouts against simulated catalog responses, including cancellation, invalid data, storage failures, filters, library navigation and preview cleanup. Set `CHROME_CHANNEL=chrome` to run with an installed Chrome browser as in CI.
+### Personal playlists
+
+Open Playlists and create a list. Use the buttons under songs to add or remove them from the selected list. Open refreshes availability from the selected storefront and displays songs in the order you added them. Each list stores its name and up to 100 unique song IDs locally in this browser. You can rename or delete a list without affecting favorites.

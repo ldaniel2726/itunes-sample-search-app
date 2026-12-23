@@ -65,6 +65,19 @@
       <button id="forget" hidden>Előzmények törlése</button>
       <p id="history-note" role="status"></p>
     </details>
+    <details id="playlists">
+      <summary>Lejátszási listák</summary>
+      <div class="library">
+        <button id="new-list">Új lista</button>
+        <div id="list-actions" hidden>
+          <select id="playlist" aria-label="Kiválasztott lista"></select>
+          <button id="open-list">Megnyitás</button>
+          <button id="rename-list">Átnevezés</button>
+          <button id="delete-list">Lista törlése</button>
+        </div>
+      </div>
+      <p role="status" id="list-status"></p>
+    </details>
     <div class="library">
       <button id="import">Kedvencek importálása</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
